@@ -490,17 +490,16 @@ function EditKnowledgeFileDialog({
 
 function FileStatusBadge({ file }: { file: KnowledgeFile }) {
   if (file.processingStatus !== "completed") {
+    const isFailed = file.processingStatus === "failed";
     const label =
       file.processingStatus === "processing"
         ? "Extracting"
-        : file.processingStatus === "failed"
+        : isFailed
           ? "Failed"
           : "Queued";
-    return (
+    const badge = (
       <Badge
-        variant={
-          file.processingStatus === "failed" ? "destructive" : "secondary"
-        }
+        variant={isFailed ? "destructive" : "secondary"}
         className="text-xs"
       >
         {file.processingStatus === "processing" && (
@@ -509,19 +508,58 @@ function FileStatusBadge({ file }: { file: KnowledgeFile }) {
         {label}
       </Badge>
     );
+
+    if (isFailed && file.processingError) {
+      return (
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>{badge}</TooltipTrigger>
+            <TooltipContent
+              side="bottom"
+              className="max-w-xs whitespace-pre-wrap text-xs"
+            >
+              {file.processingError}
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      );
+    }
+
+    return badge;
   }
 
-  return (
+  const isEmbeddingFailed = file.embeddingStatus === "failed";
+  const badge = (
     <Badge
-      variant={file.embeddingStatus === "failed" ? "destructive" : "secondary"}
+      variant={isEmbeddingFailed ? "destructive" : "secondary"}
       className="text-xs"
     >
       {file.embeddingStatus === "processing" && (
         <Loader2 className="h-3 w-3 animate-spin" />
       )}
-      {file.embeddingStatus === "completed" ? "Indexed" : file.embeddingStatus}
+      {file.embeddingStatus === "completed"
+        ? "Indexed"
+        : file.embeddingStatus}
     </Badge>
   );
+
+  if (isEmbeddingFailed && (file as Record<string, unknown>).embeddingError) {
+    return (
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>{badge}</TooltipTrigger>
+          <TooltipContent
+            side="bottom"
+            className="max-w-xs whitespace-pre-wrap text-xs"
+          >
+            {String((file as Record<string, unknown>).embeddingError)}
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+    );
+  }
+
+  return badge;
 }
 
 function VisibilityBadge({ file }: { file: KnowledgeFile }) {
